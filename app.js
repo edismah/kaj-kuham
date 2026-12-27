@@ -1,0 +1,18 @@
+const $=s=>document.querySelector(s),btn=(t,x,c='')=>'<button class="'+c+'" onclick="'+x+'">'+t+'</button>',modal=t=>{$('dialog').innerHTML=btn('×','this.parentNode.close()','round')+t;$('dialog').showModal()},info=()=>modal('<h2>Kaj kuham?</h2><p>Prototip · 19 testnih receptov. Fotografije ostanejo na napravi. Model prepoznava izbrane vrste sadja in zelenjave. Hranilne vrednosti so okvirne.</p>')
+let tab=0,p=[2,1],ing=[],photos=[],filter=false,manual=false,f=Array(7).fill(0),saved=JSON.parse(localStorage.kajFav||'[]'),last=-1
+let paths=['M4 3v6q0 4 4 4t4-4V3M8 3v18M20 21V3q-5 4-4 11h4','M3 19h18V9L3 15zM3 15v4M12 12V6m0 0q-4-2 0-5q4 3 0 5','M3 12a9 9 0 1 0 9-9M3 3v6h6M12 8v8M8 12h8','M12 21L3 12C-3 3 8 0 12 7C16 0 27 3 21 12Z','M2 7h5l2-3h6l2 3h5v14H2zM16 13a4 4 0 1 1-8 0a4 4 0 1 1 8 0','M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5','M16 5a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 22v-5q0-6 8-6t8 6v5H4Z','M18 9a6 6 0 1 1-12 0a6 6 0 1 1 12 0M5 22q0-5 7-5t7 5M10 10q2 2 4 0']
+const icon=i=>'<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>',esc=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;')
+function count(i,d){p[i]=Math.max(0,p[i]+d);if(!p[0]&&!p[1])p[i]=1;draw()}
+function add(){if($('#in'))ing=[...new Set(ing.concat($('#in').value.toLowerCase().split(/[,;]+/).map(x=>x.trim()).filter(Boolean)))];draw()}
+function photo(files){for(let file of files)photos.push(URL.createObjectURL(file));manual=true;draw()}
+function demo(){ing=(tab?'jajca,banana,moka,jogurt,skuta,jabolko,ovseni kosmiči':'piščanec,riž,jajca,brokoli,paprika,špinača,jogurt,olje,korenje,paradižnik,skuta').split(',');draw()}
+function draw(){
+$('nav').innerHTML=['Kuhaj','Sladice','Zavrti','Shranjeno'].map((x,i)=>btn(icon(i)+x,'tab='+i+';f.fill(0);filter=false;draw();scrollTo(0,0)',i===tab?'sel':'')).join('')
+let people='<div class="card row">'+p.map((n,i)=>'<div class=count>'+btn(icon(6+i)+'<small>ⓘ</small>','tip('+i+')')+btn('−','count('+i+',-1)','round')+n+btn('+','count('+i+',1)','round on')+'</div>').join('')+'</div>'
+$('main').innerHTML=tab===3?'':tab===2?'<center><h1>Preseneti me!</h1><div id=wheel>🍽️</div></center>'+people+btn('Zavrti kolo','spin(this)','primary'):
+'<section '+(tab?'style="background:#785643"':'')+'>'+icon(4)+'<h1>'+(tab?'Nekaj sladkega?':'Kaj imaš doma?')+'</h1><p>Poslikaj hladilnik, shrambo ali kar oboje.</p><div class=row>'+btn(icon(4)+' Fotografiraj','document.getElementById(1).click()')+btn(icon(5)+' Galerija','document.getElementById(2).click()')+'</div></section><input hidden type=file id=1 accept="image/*" capture=environment onchange="photo(this.files)"><input hidden type=file multiple id=2 accept="image/*" onchange="photo(this.files)">'+
+(photos.length?photos.map((u,i)=>btn('<img src="'+u+'">×','URL.revokeObjectURL(photos.splice('+i+',1)[0]);draw()')).join('')+btn('Prepoznaj sestavine','scan()','primary')+'<p id=progress>Sadje in zelenjava · analiza na napravi. Pakirana živila dodaj ročno.</p>':'')+btn(manual?'Skrij ročni vnos ⌃':'✎ Ali vnesi sestavine ročno ⌄','manual=!manual;draw()','link')+
+(manual?'<form class=row onsubmit="event.preventDefault();add()"><input id=in placeholder="Jajca, paprika, riž …"><button class=chip>＋</button></form>'+btn('Počisti','ing=[];draw()','link'):'')+ing.map((x,i)=>btn(esc(x)+' ×','ing.splice('+i+',1);draw()','chip')).join('')+people+btn('Poišči '+(tab?'sladice':'recepte')+' →','searchMeals()','primary')+(!ing.length?btn('✦ Preizkusi z vzorčnim hladilnikom','demo()','link'):'');results()}
+function tip(i){modal('<p>'+(i?'Otroci · Približno pol porcije':'Odrasli · Polna porcija')+'</p>')}
+function searchMeals(){add();if(photos.length&&!ing.length)return scan();$('#results').scrollIntoView({behavior:'smooth'})}
+
